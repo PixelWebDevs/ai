@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel AI</title>
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --btn-color: #555555;
+            --sidebar-bg: #181818;
+            --text-color: #e0e0e0;
+        }
+
+        body {
+            background: var(--bg-color);
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            height: 100vh;
+            color: var(--text-color);
+            transition: background 0.3s ease;
+        }
+
+        /* --- Login Overlay --- */
+        #auth-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-card {
+            background: #222;
+            padding: 30px;
+            border-radius: 15px;
+            width: 350px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .auth-card input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #333;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 5px;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--btn-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* --- Sidebar --- */
+        #sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #333;
+            padding: 15px;
+        }
+
+        .nav-btn {
+            padding: 10px;
+            background: var(--btn-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        #history-list { flex-grow: 1; overflow-y: auto; }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .history-item:hover { background: #2a2a2a; }
+        .history-item.active { background: #3d3d3d; }
+        
+        .del-chat-btn { color: #ff6b6b; cursor: pointer; padding: 0 5px; }
+
+        /* --- Main Chat --- */
+        #main-content { flex-grow: 1; display: flex; flex-direction: column; position: relative; }
+        
+        #chat-container {
+            flex-grow: 1;
+            padding: 40px 10%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg-row { display: flex; margin-bottom: 25px; align-items: flex-start; gap: 15px; }
+        .msg-row.user-row { flex-direction: row-reverse; }
+
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #444; object-fit: cover; }
+        
+        .message {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 12px;
+            line-height: 1.6;
+            position: relative;
+        }
+        .user { background: #333; }
+        .ai { background: transparent; }
+
+        .separator { height: 1px; background: #333; margin: 10px 0; width: 100%; }
+
+        .edit-btn { font-size: 11px; color: #888; cursor: pointer; margin-top: 5px; display: block; }
+
+        /* --- Settings Panel --- */
+        #settings-panel {
+            display: none;
+            position: absolute;
+            top: 60px; right: 20px;
+            background: #222;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            z-index: 100;
+        }
+
+        /* --- Input --- */
+        #input-wrapper { padding: 20px 10%; background: var(--bg-color); }
+        #input-container {
+            background: #252525;
+            border-radius: 10px;
+            display: flex;
+            padding: 10px;
+            border: 1px solid #333;
+        }
+        textarea { flex-grow: 1; background: transparent; border: none; color: white; padding: 10px; resize: none; outline: none; }
+
+        /* --- Admin Table --- */
+        #admin-view { display: none; color: white; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #444; padding: 10px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay">
+        <div class="auth-card">
+            <h2 id="auth-title">Pixel AI Login</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <input type="text" id="pix-code" placeholder="Pix Code (Optional)">
+            <button class="auth-btn" onclick="handleAuth()">Login / Create Account</button>
+            <div id="admin-view">
+                <h3>Account Database</h3>
+                <table id="admin-table">
+                    <thead><tr><th>User</th><th>Pass</th></tr></thead>
+                    <tbody id="admin-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div style="font-weight: bold; margin-bottom: 20px; text-align: center;">PIXEL AI</div>
+        <button class="nav-btn" onclick="createNewChat()">+ New Chat</button>
+        <div id="history-list"></div>
+        <button class="nav-btn" style="background: #a00;" onclick="clearAllHistory()">Delete All History</button>
+        <button class="nav-btn" onclick="toggleSettings()">Settings</button>
+        <button class="nav-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="main-content">
+        <div id="settings-panel">
+            <h4>Settings</h4>
+            <label>BG Color:</label> <input type="color" id="set-bg" onchange="updateSettings()"><br><br>
+            <label>Btn Color:</label> <input type="color" id="set-btn" onchange="updateSettings()"><br><br>
+            <label>Use Emojis:</label> <input type="checkbox" id="set-emoji" onchange="updateSettings()">
+        </div>
+
+        <div id="chat-container"></div>
+        
+        <div id="input-wrapper">
+            <div id="input-container">
+                <textarea id="user-input" placeholder="Message Pixel AI..." rows="1"></textarea>
+                <button id="send-button" style="background: var(--btn-color); color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer;">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = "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";
+        let users = JSON.parse(localStorage.getItem('pixel_users')) || {};
+        let currentUser = null;
+
+        // --- Auth Logic ---
+        function handleAuth() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const code = document.getElementById('pix-code').value.trim();
+
+            if (code === "pd-html") {
+                showAdmin();
+                return;
+            }
+
+            if (!user || !pass) return alert("Fill all fields");
+
+            if (!users[user]) {
+                users[user] = { password: pass, chats: [], settings: { bg: '#0f0f0f', btn: '#555555', emoji: true } };
+                alert("Account Created!");
+            } else if (users[user].password !== pass) {
+                return alert("Wrong password");
+            }
+
+            currentUser = user;
+            saveGlobal();
+            document.getElementById('auth-overlay').style.display = 'none';
+            applySettings();
+            initChat();
+        }
+
+        function showAdmin() {
+            const body = document.getElementById('admin-body');
+            body.innerHTML = '';
+            Object.keys(users).forEach(u => {
+                body.innerHTML += `<tr><td>${u}</td><td>${users[u].password}</td></tr>`;
+            });
+            document.getElementById('admin-view').style.display = 'block';
+        }
+
+        function logout() { location.reload(); }
+
+        // --- Chat Logic ---
+        let currentChatId = null;
+
+        function initChat() {
+            const userChats = users[currentUser].chats;
+            renderHistory();
+            if (userChats.length > 0) loadChat(userChats[0].id);
+            else createNewChat();
+        }
+
+        function createNewChat() {
+            const id = Date.now().toString();
+            users[currentUser].chats.unshift({ id, title: "New Chat", messages: [] });
+            saveGlobal();
+            renderHistory();
+            loadChat(id);
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            users[currentUser].chats.forEach(chat => {
+                const item = document.createElement('div');
+                item.className = `history-item ${chat.id === currentChatId ? 'active' : ''}`;
+                item.innerHTML = `
+                    <span onclick="loadChat('${chat.id}')">${chat.title}</span>
+                    <span class="del-chat-btn" onclick="deleteChat('${chat.id}')">×</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteChat(id) {
+            users[currentUser].chats = users[currentUser].chats.filter(c => c.id !== id);
+            saveGlobal();
+            initChat();
+        }
+
+        function clearAllHistory() {
+            if(confirm("Delete all chats?")) {
+                users[currentUser].chats = [];
+                saveGlobal();
+                initChat();
+            }
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            const chat = users[currentUser].chats.find(c => c.id === id);
+            const container = document.getElementById('chat-container');
+            container.innerHTML = '';
+            chat.messages.forEach((msg, i) => displayMessage(msg.role, msg.content, i));
+            renderHistory();
+        }
+
+        function displayMessage(role, content, index) {
+            const container = document.getElementById('chat-container');
+            const row = document.createElement('div');
+            row.className = `msg-row ${role === 'user' ? 'user-row' : 'ai-row'}`;
+            
+            const img = document.createElement('img');
+            img.className = 'avatar';
+            // User icon is a placeholder, AI uses the PixelDevs logo
+            img.src = role === 'user' ? 'https://cdn-icons-png.flaticon.com/512/1077/1077114.png' : 'PixelDevs.png';
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            msgDiv.innerHTML = `<p style="margin:0">${content}</p>`;
+
+            if (role === 'user') {
+                const edit = document.createElement('span');
+                edit.className = 'edit-btn';
+                edit.innerText = 'Edit Message';
+                edit.onclick = () => editMessage(index);
+                msgDiv.appendChild(edit);
+            }
+
+            row.appendChild(img);
+            row.appendChild(msgDiv);
+            container.appendChild(row);
+            
+            const sep = document.createElement('div');
+            sep.className = 'separator';
+            container.appendChild(sep);
+            
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage(overrideText = null) {
+            const text = overrideText || document.getElementById('user-input').value.trim();
+            if (!text) return;
+
+            const chat = users[currentUser].chats.find(c => c.id === currentChatId);
+            if (chat.messages.length === 0) chat.title = text.substring(0, 20);
+
+            chat.messages.push({ role: 'user', content: text });
+            document.getElementById('user-input').value = '';
+            loadChat(currentChatId);
+
+            try {
+                const systemPrompt = users[currentUser].settings.emoji ? "Use emojis in your response." : "Do not use any emojis.";
+                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'llama-3.3-70b-versatile',
+                        messages: [
+                            {role: "system", content: systemPrompt},
+                            ...chat.messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }))
+                        ]
+                    })
+                });
+                const data = await response.json();
+                chat.messages.push({ role: 'assistant', content: data.choices[0].message.content });
+                saveGlobal();
+                loadChat(currentChatId);
+            } catch (e) { alert("Error connecting to AI"); }
+        }
+
+        function editMessage(index) {
+            const chat = users[currentUser].chats.find(c => c.id === currentChatId);
+            const newText = prompt("Edit your message:", chat.messages[index].content);
+            if (newText) {
+                chat.messages = chat.messages.slice(0, index);
+                sendMessage(newText);
+            }
+        }
+
+        // --- Settings Logic ---
+        function toggleSettings() {
+            const p = document.getElementById('settings-panel');
+            p.style.display = p.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function updateSettings() {
+            users[currentUser].settings = {
+                bg: document.getElementById('set-bg').value,
+                btn: document.getElementById('set-btn').value,
+                emoji: document.getElementById('set-emoji').checked
+            };
+            saveGlobal();
+            applySettings();
+        }
+
+        function applySettings() {
+            const s = users[currentUser].settings;
+            document.documentElement.style.setProperty('--bg-color', s.bg);
+            document.documentElement.style.setProperty('--btn-color', s.btn);
+            document.getElementById('set-bg').value = s.bg;
+            document.getElementById('set-btn').value = s.btn;
+            document.getElementById('set-emoji').checked = s.emoji;
+        }
+
+        function saveGlobal() { localStorage.setItem('pixel_users', JSON.stringify(users)); }
+
+        document.getElementById('send-button').onclick = () => sendMessage();
+        document.getElementById('user-input').onkeypress = (e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } };
+    </script>
+</body>
+</html>
